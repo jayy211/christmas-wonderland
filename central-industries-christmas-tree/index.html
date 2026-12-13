@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#040818" />
+  <title>Central Industries PLC — Christmas Wonderland</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Animated Christmas Loading Screen -->
+  <div id="loading-screen" class="loading-screen" role="status" aria-live="polite">
+    <div class="loading-backdrop-stars" aria-hidden="true"></div>
+    <div class="loading-card">
+      <div class="loading-emblem" aria-hidden="true">
+        <svg viewBox="0 0 120 140" class="loading-tree-svg">
+          <polygon class="star-glow" points="60,4 65,18 80,18 68,27 72,41 60,32 48,41 52,27 40,18 55,18" fill="#ffd86b" />
+          <polygon points="60,26 30,66 90,66" fill="#134e35" />
+          <polygon points="60,48 22,94 98,94" fill="#0f422d" />
+          <polygon points="60,72 14,120 106,120" fill="#0b3524" />
+          <rect x="52" y="120" width="16" height="16" rx="2" fill="#5c3a21" />
+          <circle class="ornament o1" cx="50" cy="58" r="3.5" fill="#ff5252" />
+          <circle class="ornament o2" cx="70" cy="60" r="3.5" fill="#ffd86b" />
+          <circle class="ornament o3" cx="42" cy="86" r="4" fill="#64d2ff" />
+          <circle class="ornament o4" cx="62" cy="82" r="3.8" fill="#ff5252" />
+          <circle class="ornament o5" cx="79" cy="88" r="4" fill="#ffd86b" />
+          <circle class="ornament o6" cx="35" cy="112" r="4.2" fill="#ffd86b" />
+          <circle class="ornament o7" cx="60" cy="108" r="4.2" fill="#64d2ff" />
+          <circle class="ornament o8" cx="85" cy="113" r="4.2" fill="#ff5252" />
+        </svg>
+      </div>
+      <p class="loading-brand">CENTRAL INDUSTRIES PLC</p>
+      <h1 class="loading-title">Preparing Your Christmas Wonderland</h1>
+      <div class="loading-bar-track">
+        <div id="loading-progress" class="loading-bar-fill"></div>
+      </div>
+      <p id="loading-status" class="loading-status">Summoning winter starlight &amp; snow...</p>
+    </div>
+  </div>
+
+  <!-- Full-Viewport 3D WebGL Canvas -->
+  <div id="scene-container" class="scene-container" aria-label="Interactive 3D Christmas Tree Scene"></div>
+
+  <!-- Fallback Error Banner if WebGL or CDN fails -->
+  <div id="fallback-banner" class="fallback-banner hidden" role="alert">
+    <h2>3D Wonderland Unavailable</h2>
+    <p id="fallback-message">Unable to initialize 3D graphics. Please ensure WebGL is enabled and you have an active internet connection.</p>
+  </div>
+
+  <!-- Top HUD Header: Brand, Live Countdown, Quick Ceremonies, Audio Status -->
+  <header id="top-hud" class="top-hud ui-chrome">
+    <div class="brand-badge glass-pill">
+      <span class="brand-star" aria-hidden="true">✦</span>
+      <div class="brand-text">
+        <span class="brand-company">CENTRAL INDUSTRIES PLC</span>
+        <span class="brand-sub">Christmas Wonderland</span>
+      </div>
+    </div>
+
+    <div class="countdown-widget glass-pill" aria-label="Countdown to Christmas">
+      <span class="countdown-label">Christmas Countdown</span>
+      <div id="countdown-grid" class="countdown-grid">
+        <div class="cd-unit"><span id="cd-days">00</span><small>Days</small></div>
+        <span class="cd-sep">:</span>
+        <div class="cd-unit"><span id="cd-hours">00</span><small>Hrs</small></div>
+        <span class="cd-sep">:</span>
+        <div class="cd-unit"><span id="cd-mins">00</span><small>Min</small></div>
+        <span class="cd-sep">:</span>
+        <div class="cd-unit"><span id="cd-secs">00</span><small>Sec</small></div>
+      </div>
+      <div id="countdown-merry" class="countdown-merry hidden">Merry Christmas!</div>
+    </div>
+
+    <div class="top-actions">
+      <button id="btn-light-up" class="hero-cta hero-cta-gold" title="Start the Magical Tree-Lighting Ceremony">
+        <span class="cta-icon" aria-hidden="true">✨</span>
+        <span>LIGHT UP CHRISTMAS</span>
+      </button>
+      <button id="btn-celebrate" class="hero-cta hero-cta-crimson" title="Launch 18-second Full Christmas Celebration">
+        <span class="cta-icon" aria-hidden="true">🎉</span>
+        <span>LET'S CELEBRATE CHRISTMAS!</span>
+      </button>
+      <button id="btn-quick-mute" class="icon-pill glass-pill" aria-label="Toggle Music" title="Play / Mute Music">
+        <span id="quick-mute-icon">🔇</span>
+      </button>
+      <button id="btn-toggle-hud" class="icon-pill glass-pill" aria-label="Toggle Controls Visibility" title="Hide / Show Panel">
+        <span>🎛️</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Cinematic Center Overlays (Countdown 3-2-1, Ceremony Banner, Santa Greeting) -->
+  <div id="ceremony-overlay" class="ceremony-overlay pointer-none">
+    <div id="ceremony-countdown" class="ceremony-countdown hidden">3</div>
+    <div id="ceremony-banner" class="ceremony-banner hidden">
+      <p class="banner-eyebrow">CENTRAL INDUSTRIES PLC WISHES YOU</p>
+      <h2 id="banner-heading" class="banner-heading">MERRY CHRISTMAS &amp; HAPPY NEW YEAR!</h2>
+      <p id="banner-sub" class="banner-sub">May the magic of the season fill every home with warmth &amp; joy</p>
+    </div>
+  </div>
+
+  <!-- Interactive Tooltip on 3D Hover -->
+  <div id="hover-tooltip" class="hover-tooltip hidden">Click to interact</div>
+
+  <!-- Gift Greeting Modal -->
+  <div id="gift-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gift-modal-title">
+    <div class="modal-card glass-card gift-card">
+      <button id="btn-close-gift" class="modal-close" aria-label="Close Gift Message">✕</button>
+      <div class="gift-badge">🎁 A Holiday Surprise</div>
+      <h3 id="gift-modal-title" class="modal-title">Your Christmas Gift</h3>
+      <p id="gift-message-text" class="gift-message-text"></p>
+      <div class="modal-footer-actions">
+        <button id="btn-another-gift" class="btn-primary">Open Another Present</button>
+        <button id="btn-close-gift-2" class="btn-secondary">Keep Exploring</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Make a Wish Modal -->
+  <div id="wish-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wish-modal-title">
+    <div class="modal-card glass-card wish-card">
+      <button id="btn-close-wish" class="modal-close" aria-label="Close Wish Dialog">✕</button>
+      <div class="gift-badge">⭐ Private Christmas Wish</div>
+      <h3 id="wish-modal-title" class="modal-title">Send a Wish to the Stars</h3>
+      <p class="modal-desc">Type your wish below. It will transform into a glowing star and drift into the night sky — kept private in your browser.</p>
+      <form id="wish-form">
+        <textarea id="wish-input" maxlength="140" rows="3" placeholder="e.g., Wishing health, peace, and joyful moments for my family..." required></textarea>
+        <div class="wish-form-footer">
+          <span id="wish-count" class="wish-count">0 saved stars</span>
+          <button type="submit" class="btn-primary">✨ Release Wish Star</button>
+        </div>
+      </form>
+      <div id="saved-wishes-wrap" class="saved-wishes-wrap hidden">
+        <div class="saved-wishes-header">
+          <span>Your Sky Stars (Private)</span>
+          <button id="btn-clear-wishes" type="button" class="text-link-btn">Clear</button>
+        </div>
+        <ul id="saved-wishes-list" class="saved-wishes-list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Photo Mode Floating Studio Bar -->
+  <div id="photo-mode-bar" class="photo-mode-bar hidden">
+    <div class="photo-brand-preview hidden" id="photo-greeting-overlay">
+      <span>Merry Christmas from Central Industries PLC!</span>
+    </div>
+    <div class="photo-studio-controls glass-card">
+      <div class="photo-studio-header">
+        <span>📸 Christmas Photo Studio</span>
+        <button id="btn-exit-photo" class="btn-secondary btn-sm">Exit Photo Mode</button>
+      </div>
+      <div class="photo-controls-grid">
+        <label class="field-group">
+          <span>Camera Angle</span>
+          <select id="photo-angle-select">
+            <option value="hero">Hero Wonderland</option>
+            <option value="low">Grand Low Angle</option>
+            <option value="cottage">Cozy Cottages View</option>
+            <option value="aerial">Snowy Aerial</option>
+            <option value="ornaments">Tree &amp; Gifts Close-up</option>
+          </select>
+        </label>
+        <label class="field-group">
+          <span>Lighting Mood</span>
+          <select id="photo-lighting-select">
+            <option value="cinematic">Cinematic Balanced</option>
+            <option value="warm">Golden Warmth</option>
+            <option value="moonlight">Moonlit Silver</option>
+            <option value="festive">Vibrant Festive</option>
+          </select>
+        </label>
+        <label class="toggle-chip">
+          <input type="checkbox" id="photo-snow-toggle" checked />
+          <span>Snowfall</span>
+        </label>
+        <label class="toggle-chip">
+          <input type="checkbox" id="photo-greeting-toggle" checked />
+          <span>Company Greeting</span>
+        </label>
+      </div>
+      <div class="photo-actions-row">
+        <button id="btn-capture-photo" class="btn-primary">📷 Capture &amp; Download Greeting Card</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Floating Glassmorphism Control Panel -->
+  <aside id="control-dock" class="control-dock ui-chrome" aria-label="Wonderland Controls">
+    <!-- Category Icon Rail / Tabs -->
+    <nav class="dock-tabs" role="tablist" aria-label="Control Categories">
+      <button class="dock-tab active" data-tab="lights" role="tab" aria-selected="true" title="Tree Lights">
+        <span class="tab-ico">🎄</span><span class="tab-lbl">Lights</span>
+      </button>
+      <button class="dock-tab" data-tab="snow" role="tab" aria-selected="false" title="Snowfall">
+        <span class="tab-ico">❄️</span><span class="tab-lbl">Snow</span>
+      </button>
+      <button class="dock-tab" data-tab="santa" role="tab" aria-selected="false" title="Santa & Reindeer">
+        <span class="tab-ico">🎅</span><span class="tab-lbl">Santa</span>
+      </button>
+      <button class="dock-tab" data-tab="music" role="tab" aria-selected="false" title="Christmas Music">
+        <span class="tab-ico">🎵</span><span class="tab-lbl">Music</span>
+      </button>
+      <button class="dock-tab" data-tab="gifts" role="tab" aria-selected="false" title="Open Gifts">
+        <span class="tab-ico">🎁</span><span class="tab-lbl">Gifts</span>
+      </button>
+      <button class="dock-tab" data-tab="magic" role="tab" aria-selected="false" title="Magical Effects">
+        <span class="tab-ico">✨</span><span class="tab-lbl">Magic</span>
+      </button>
+      <button class="dock-tab" data-tab="aurora" role="tab" aria-selected="false" title="Northern Lights">
+        <span class="tab-ico">🌌</span><span class="tab-lbl">Aurora</span>
+      </button>
+      <button class="dock-tab" data-tab="fireworks" role="tab" aria-selected="false" title="Fireworks">
+        <span class="tab-ico">🎆</span><span class="tab-lbl">Fireworks</span>
+      </button>
+      <button class="dock-tab" data-tab="photo" role="tab" aria-selected="false" title="Photo Mode">
+        <span class="tab-ico">📸</span><span class="tab-lbl">Photo</span>
+      </button>
+    </nav>
+
+    <!-- Tab Body Content -->
+    <div id="dock-body" class="dock-body glass-card">
+      <button id="btn-collapse-dock" class="dock-collapse-btn" title="Minimize Controls" aria-label="Minimize Controls">▾</button>
+
+      <!-- 1. TREE LIGHTS & TREE CONTROLS -->
+      <section class="tab-panel active" data-panel="lights">
+        <div class="panel-header">
+          <h3>🎄 Interactive Christmas Tree</h3>
+          <label class="switch">
+            <input type="checkbox" id="toggle-tree-lights" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="control-block">
+          <span class="block-label">Light Color Palette</span>
+          <div class="chip-grid">
+            <button class="choice-chip active" data-light-color="warmWhite">Warm White</button>
+            <button class="choice-chip" data-light-color="golden">Golden</button>
+            <button class="choice-chip" data-light-color="redGreen">Red &amp; Green</button>
+            <button class="choice-chip" data-light-color="multicolor">Multicolor RGB</button>
+            <button class="choice-chip" data-light-color="iceBlue">Ice Blue</button>
+            <button class="choice-chip" data-light-color="rainbow">Rainbow</button>
+          </div>
+        </div>
+
+        <div class="control-block">
+          <span class="block-label">Lighting Effect</span>
+          <div class="chip-grid">
+            <button class="choice-chip" data-light-effect="constant">Constant Glow</button>
+            <button class="choice-chip" data-light-effect="slowBlink">Slow Blink</button>
+            <button class="choice-chip" data-light-effect="fastBlink">Fast Blink</button>
+            <button class="choice-chip active" data-light-effect="twinkle">Twinkling Stars</button>
+            <button class="choice-chip" data-light-effect="colorCycle">Color Wave</button>
+            <button class="choice-chip" data-light-effect="musicSync">Musical Sync</button>
+          </div>
+        </div>
+
+        <div class="control-block two-col">
+          <div>
+            <span class="block-label">Top Star</span>
+            <button id="btn-toggle-star" class="btn-toggle active">⭐ Star ON</button>
+          </div>
+          <div>
+            <span class="block-label">Decorations</span>
+            <select id="select-tree-decor" class="ui-select">
+              <option value="classic">Classic Royal</option>
+              <option value="frost">Winter Ice &amp; Silver</option>
+              <option value="candy">Candy Wonderland</option>
+              <option value="woodland">Cozy Golden Woodland</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="control-block">
+          <div class="row-between">
+            <span class="block-label">Tree View: 360° Rotation &amp; Zoom</span>
+            <button id="btn-auto-rotate" class="mini-pill">⟳ Auto-Spin</button>
+          </div>
+          <div class="slider-row">
+            <input type="range" id="range-tree-rotate" min="0" max="360" value="0" aria-label="Rotate tree 360 degrees" />
+            <div class="zoom-btns">
+              <button id="btn-zoom-in" class="mini-btn" title="Zoom In">＋</button>
+              <button id="btn-zoom-out" class="mini-btn" title="Zoom Out">－</button>
+              <button id="btn-reset-camera" class="mini-btn" title="Reset View">↺</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. SNOWFALL SYSTEM -->
+      <section class="tab-panel" data-panel="snow">
+        <div class="panel-header">
+          <h3>❄️ Interactive Snowfall</h3>
+          <label class="switch">
+            <input type="checkbox" id="toggle-snow" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="control-block">
+          <span class="block-label">Snowfall Intensity</span>
+          <div class="chip-grid three">
+            <button class="choice-chip" data-snow-level="light">🌨️ Light</button>
+            <button class="choice-chip active" data-snow-level="medium">❄️ Medium</button>
+            <button class="choice-chip" data-snow-level="heavy">🌨️ Heavy</button>
+          </div>
+        </div>
+
+        <div class="control-block">
+          <span class="block-label">Wind Direction</span>
+          <div class="chip-grid">
+            <button class="choice-chip active" data-wind="calm">Calm</button>
+            <button class="choice-chip" data-wind="east">West → East</button>
+            <button class="choice-chip" data-wind="west">East → West</button>
+            <button class="choice-chip" data-wind="swirl">Swirling Gust</button>
+          </div>
+        </div>
+
+        <div class="control-block row-between">
+          <div>
+            <span class="block-label">✨ Magical Sparkling Flakes</span>
+            <small class="hint-text">Adds shimmering starlight snow</small>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-sparkle-snow" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="control-block">
+          <div class="row-between">
+            <span class="block-label">Snow Accumulation Frost</span>
+            <span id="snow-accum-label" class="hint-text">65%</span>
+          </div>
+          <input type="range" id="range-snow-accum" min="0" max="100" value="65" aria-label="Snow accumulation level" />
+        </div>
+      </section>
+
+      <!-- 3. SANTA & REINDEER -->
+      <section class="tab-panel" data-panel="santa">
+        <div class="panel-header">
+          <h3>🎅 Santa &amp; Flying Reindeer</h3>
+          <span id="santa-status-pill" class="status-pill">Flying</span>
+        </div>
+
+        <div class="control-block">
+          <div class="btn-grid-2">
+            <button id="btn-santa-start" class="btn-secondary">▶ Start Journey</button>
+            <button id="btn-santa-stop" class="btn-secondary">⏸ Stop Santa</button>
+            <button id="btn-santa-speed" class="btn-secondary">⚡ Speed: <span id="santa-speed-val">1x</span></button>
+            <button id="btn-santa-orbit" class="btn-secondary">🎄 Fly Around Tree</button>
+          </div>
+        </div>
+
+        <div class="control-block">
+          <button id="btn-call-santa" class="btn-primary full-width">
+            🔔 CALL SANTA TO THE TREE
+          </button>
+          <p class="hint-text center-text">Rings sleigh bells, brings Santa from the mountains, circles the tree &amp; waves!</p>
+        </div>
+      </section>
+
+      <!-- 4. CHRISTMAS MUSIC & SOUND -->
+      <section class="tab-panel" data-panel="music">
+        <div class="panel-header">
+          <h3>🎵 Christmas Audio Studio</h3>
+          <button id="btn-mute-audio" class="mini-pill">🔊 Sound On</button>
+        </div>
+
+        <div class="now-playing-box">
+          <div class="eq-bars" id="eq-bars" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <div class="track-meta">
+            <span id="track-title" class="track-title">Peaceful Christmas Instrumental</span>
+            <span id="track-state" class="track-state">Click Play to start holiday music</span>
+          </div>
+        </div>
+
+        <div class="audio-transport">
+          <button id="btn-play-pause" class="btn-primary">▶ Play Music</button>
+          <button id="btn-next-track" class="btn-secondary">⏭ Next Track</button>
+        </div>
+
+        <div class="control-block">
+          <span class="block-label">Select Melody</span>
+          <div class="track-list" id="track-list">
+            <button class="track-item active" data-track="0">🎵 Peaceful Christmas Instrumental</button>
+            <button class="track-item" data-track="1">🔔 Jingle Bells Instrumental</button>
+            <button class="track-item" data-track="2">❄️ Magical Winter Ambience</button>
+            <button class="track-item" data-track="3">🎹 Soft Piano Christmas Melody</button>
+            <button class="track-item" data-track="4">🎉 Festive Celebration Music</button>
+          </div>
+        </div>
+
+        <div class="control-block">
+          <div class="row-between">
+            <span class="block-label">Volume</span>
+            <span id="volume-pct" class="hint-text">70%</span>
+          </div>
+          <input type="range" id="range-volume" min="0" max="100" value="70" aria-label="Audio volume" />
+        </div>
+      </section>
+
+      <!-- 5. OPEN GIFTS -->
+      <section class="tab-panel" data-panel="gifts">
+        <div class="panel-header">
+          <h3>🎁 Interactive Presents</h3>
+          <span id="gifts-opened-badge" class="status-pill">0 / 24 Found</span>
+        </div>
+        <p class="hint-text">Click any wrapped gift box directly beneath the 3D Christmas tree, or open one right here!</p>
+        <div class="control-block">
+          <button id="btn-open-random-gift" class="btn-primary full-width">🎁 Shake &amp; Open a Present</button>
+        </div>
+        <div class="control-block">
+          <button id="btn-focus-gifts" class="btn-secondary full-width">🔍 Zoom to Gifts Under Tree</button>
+        </div>
+      </section>
+
+      <!-- 6. MAGICAL EFFECTS & SNOWMAN & WISHES -->
+      <section class="tab-panel" data-panel="magic">
+        <div class="panel-header">
+          <h3>✨ Extra Magical Wonders</h3>
+        </div>
+        <div class="btn-stack">
+          <button id="btn-magic-lightup" class="btn-primary full-width">✨ Light Up Christmas Ceremony</button>
+          <button id="btn-open-wish" class="btn-secondary full-width">⭐ Make a Wish (Launch Star)</button>
+          <button id="btn-snowman-interact" class="btn-secondary full-width">⛄ Play with Snowman (Wave / Dance / Snowball)</button>
+          <button id="btn-magic-celebrate" class="btn-crimson full-width">🎉 Let's Celebrate Christmas! (18s Show)</button>
+        </div>
+        <div class="control-block">
+          <div class="row-between">
+            <span class="block-label">Graphics Quality</span>
+            <select id="select-quality" class="ui-select">
+              <option value="auto" selected>Auto (Adaptive)</option>
+              <option value="high">High Cinematic</option>
+              <option value="medium">Balanced</option>
+              <option value="low">Battery / Low Power</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. NORTHERN LIGHTS -->
+      <section class="tab-panel" data-panel="aurora">
+        <div class="panel-header">
+          <h3>🌌 Magical Northern Lights</h3>
+          <label class="switch">
+            <input type="checkbox" id="toggle-aurora" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <p class="hint-text">Illuminate the midnight sky with flowing Aurora Borealis ribbons above the snow-capped mountains.</p>
+        <div class="control-block">
+          <span class="block-label">Aurora Palette</span>
+          <div class="chip-grid three">
+            <button class="choice-chip active" data-aurora-palette="emerald">Emerald</button>
+            <button class="choice-chip" data-aurora-palette="arctic">Arctic Violet</button>
+            <button class="choice-chip" data-aurora-palette="solar">Festive Gold</button>
+          </div>
+        </div>
+        <div class="control-block">
+          <div class="row-between">
+            <span class="block-label">Aurora Intensity</span>
+            <span id="aurora-intensity-lbl" class="hint-text">85%</span>
+          </div>
+          <input type="range" id="range-aurora-intensity" min="15" max="100" value="85" aria-label="Aurora brightness" />
+        </div>
+      </section>
+
+      <!-- 8. FIREWORKS -->
+      <section class="tab-panel" data-panel="fireworks">
+        <div class="panel-header">
+          <h3>🎆 Christmas Fireworks</h3>
+        </div>
+        <p class="hint-text">Launch dazzling holiday fireworks behind the Christmas tree with realistic bursts and sparks.</p>
+        <div class="btn-stack">
+          <button id="btn-christmas-magic" class="btn-primary full-width">🎆 CHRISTMAS MAGIC (Launch Fireworks)</button>
+          <button id="btn-firework-finale" class="btn-secondary full-width">🎇 Grand 5-Rocket Finale</button>
+        </div>
+        <div class="control-block row-between">
+          <span class="block-label">Auto-Fireworks Ambient Show</span>
+          <label class="switch">
+            <input type="checkbox" id="toggle-auto-fireworks" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </section>
+
+      <!-- 9. PHOTO MODE -->
+      <section class="tab-panel" data-panel="photo">
+        <div class="panel-header">
+          <h3>📸 Christmas Photo Mode</h3>
+        </div>
+        <p class="hint-text">Hide interface controls, choose a cinematic camera angle &amp; lighting mood, and download your Central Industries PLC greeting card.</p>
+        <div class="btn-stack">
+          <button id="btn-enter-photo" class="btn-primary full-width">📸 Enter Photo Mode</button>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <script type="module" src="./js/main.js"></script>
+  <script>
+    window.__wonderlandLoaded = false;
+    window.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => {
+        const ls = document.getElementById('loading-screen');
+        if (ls && !ls.classList.contains('fade-out')) {
+          const banner = document.getElementById('fallback-banner');
+          const msg = document.getElementById('fallback-message');
+          if (location.protocol === 'file:') {
+            msg.textContent = 'Browsers block ES modules over file:// URLs. Please serve this folder using a local web server (see README.md) or open the hosted link.';
+          } else {
+            msg.textContent = 'Could not load 3D engine (Three.js). Please check your internet connection or see README.md for offline hosting.';
+          }
+          ls.classList.add('hidden');
+          banner.classList.remove('hidden');
+        }
+      }, 12000);
+    });
+  </script>
+</body>
+</html>
